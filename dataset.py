@@ -26,3 +26,13 @@ def get_dataloaders(batch_size=32, download=True):
     test_loader = DataLoader(dataset=test_dataset, batch_size=batch_size, shuffle=False)
 
     return train_loader, val_loader, test_loader, info
+
+def get_train_dataset(download=True):
+    data_dir = os.path.join(os.getcwd(), '.medmnist')
+    os.makedirs(data_dir, exist_ok=True)
+
+    return DermaMNIST(split='train',
+        download=download,
+        root=data_dir,
+        transform=transforms.ToTensor()
+    )

@@ -1,10 +1,10 @@
 import torch
 import torch.nn as nn
 
-class CNN(nn.Module):
+class TargetCNN(nn.Module):
     def __init__(self, in_channels=3, num_classes=7):
 
-        super(CNN, self).__init__()
+        super(TargetCNN, self).__init__()
         self.features = nn.Sequential(
             nn.Conv2d(in_channels, 6, kernel_size=5),
             nn.ReLU(),
