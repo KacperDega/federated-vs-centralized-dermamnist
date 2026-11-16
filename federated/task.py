@@ -59,34 +59,6 @@ def load_centralized_dataset():
     return test_loader
 
 
-def train(net, trainloader, epochs, lr, device):
-    """Train the model on the training set."""
-    net.to(device)  # move model to GPU if available
-    criterion = torch.nn.CrossEntropyLoss().to(device)
-    optimizer = torch.optim.SGD(net.parameters(), lr=lr, momentum=0.9)
-
-    net.train()
-
-    running_loss = 0.0
-    total_batches = 0
-
-    for _ in range(epochs):
-        for images, labels in trainloader:
-            images = images.to(device)
-            labels = labels.to(device).view(-1).long()
-
-            optimizer.zero_grad()
-            loss = criterion(net(images), labels)
-            loss.backward()
-            optimizer.step()
-
-            running_loss += loss.item()
-            total_batches += 1
-
-    avg_trainloss = running_loss / max(1, total_batches)
-    return avg_trainloss
-
-
 def test(net, testloader, device):
     """Validate the model on the test set."""
     net.to(device)

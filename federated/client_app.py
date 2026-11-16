@@ -7,7 +7,7 @@ from flwr.clientapp import ClientApp
 from federated.task import load_data
 from model import TargetCNN as Net
 from federated.task import test as test_fn
-from federated.task import train as train_fn
+from train import train as train_fn
 
 # Flower ClientApp
 app = ClientApp()
