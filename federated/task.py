@@ -7,48 +7,36 @@ from fedlab.utils.dataset.partition import VisionPartitioner
 import numpy as np
 
 train_dataset = None
-fds = None  # Cache FederatedDataset
+_partitioner = None
+_partitioner_key = None
 
-def load_data(partition_id: int, num_partitions: int, batch_size: int):
-    """Load partition data."""
-    # Only initialize `FederatedDataset` once
-    global train_dataset, fds
+def load_data(partition_id: int, num_partitions: int, batch_size: int,
+              partition: str = "noniid-labeldir", dir_alpha: float = 0.5):
+    """Zwraca (trainloader, None): klient trenuje na CAŁEJ swojej partycji."""
+    global train_dataset, _partitioner, _partitioner_key
 
     if train_dataset is None:
         train_dataset = get_train_dataset(download=True)
 
-    if fds is None:
+    key = (num_partitions, partition, dir_alpha)
+    if _partitioner is None or _partitioner_key != key:
         labels = np.asarray(train_dataset.labels).reshape(-1)
-
-        partitioner = VisionPartitioner(
+        _partitioner = VisionPartitioner(
             targets=labels,
             num_clients=num_partitions,
-            partition="noniid-labeldir",
-            dir_alpha=0.5,
+            partition=partition,
+            dir_alpha=dir_alpha,
             seed=42,
         )
-        partitioner.dataset = train_dataset
-        fds = partitioner
+        _partitioner.dataset = train_dataset
+        _partitioner_key = key
 
+    indices = _partitioner[partition_id]
+    
+    trainloader = DataLoader(Subset(train_dataset, indices),
+                             batch_size=batch_size, shuffle=True)
 
-    indices = fds[partition_id]
-
-    partition = Subset(train_dataset, indices)
-
-    # Divide data on each node: 80% train, 20% test
-    train_len = int(0.8 * len(partition))
-    val_len = len(partition) - train_len
-    local_train, local_val = torch.utils.data.random_split(
-        partition,
-        [train_len, val_len],
-        generator=torch.Generator().manual_seed(42 + partition_id)
-    )
-
-    # Construct dataloaders
-    trainloader = DataLoader(local_train, batch_size=batch_size, shuffle=True)
-    valloader = DataLoader(local_val, batch_size=batch_size)
-
-    return trainloader, valloader
+    return trainloader, None
 
 
 def load_centralized_dataset():
@@ -57,6 +45,11 @@ def load_centralized_dataset():
     _, _, test_loader, _ = get_dataloaders(batch_size=128, download=True)
     
     return test_loader
+
+def load_global_val():
+    """Load global validation set loader."""
+    _, val_loader, _, _ = get_dataloaders(batch_size=128, download=True)
+    return val_loader
 
 
 def test(net, testloader, device):

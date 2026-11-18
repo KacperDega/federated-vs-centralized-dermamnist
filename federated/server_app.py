@@ -6,7 +6,7 @@ from flwr.serverapp import Grid, ServerApp
 from flwr.serverapp.strategy import FedAvg
 
 from model import TargetCNN as Net
-from federated.task import load_centralized_dataset, test
+from federated.task import load_global_val, test
 
 # Create ServerApp
 app = ServerApp()
@@ -53,11 +53,11 @@ def global_evaluate(server_round: int, arrays: ArrayRecord) -> MetricRecord:
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     model.to(device)
 
-    # Load entire test set
-    test_dataloader = load_centralized_dataset()
+    # Load global validation set
+    val_dataloader = load_global_val()
 
     # Evaluate the global model on the test set
-    test_loss, test_acc = test(model, test_dataloader, device)
+    val_loss, val_acc = test(model, val_dataloader, device)
 
     # Return the evaluation metrics
-    return MetricRecord({"accuracy": test_acc, "loss": test_loss})
+    return MetricRecord({"accuracy": val_acc, "loss": val_loss})

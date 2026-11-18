@@ -27,7 +27,10 @@ def train(msg: Message, context: Context):
     partition_id = context.node_config["partition-id"]
     num_partitions = context.node_config["num-partitions"]
     batch_size = context.run_config["batch-size"]
-    trainloader, _ = load_data(partition_id, num_partitions, batch_size)
+    partition = context.run_config["partition"]
+    dir_alpha = context.run_config["dir-alpha"]
+    trainloader, _ = load_data(partition_id, num_partitions, batch_size,
+                               partition, dir_alpha)
 
     # Call the training function
     train_loss = train_fn(
