@@ -33,6 +33,10 @@ fraction-evaluate = 0.0
 local-epochs = 1
 learning-rate = 0.1
 batch-size = 32
-save-model = true
+# save-model = true
 partition = "noniid-labeldir"
-dir-alpha = 0.5
+seed = 42
+dir-alpha=0.5
+central-epochs = 3
+
+output-dir = "outputs/manual/federated"

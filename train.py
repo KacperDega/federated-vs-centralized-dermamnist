@@ -2,7 +2,6 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from dataset import get_dataloaders
-from model import CNN
 
 
 def train_epoch(model, train_loader, loss_fn, optimizer, device):
@@ -29,14 +28,16 @@ def train_epoch(model, train_loader, loss_fn, optimizer, device):
     return running_loss / max(1, total), correct / max(1, total)
 
 
-def train(net, trainloader, epochs, lr, device, momentum=0.9):
+def train(net, trainloader, epochs, lr, device, momentum=0.9, on_epoch_end=None):
     net.to(device)
     loss_fn = nn.CrossEntropyLoss().to(device)
     optimizer = optim.SGD(net.parameters(), lr=lr, momentum=momentum)
 
     total_loss = 0.0
-    for _ in range(epochs):
-        epoch_loss, _ = train_epoch(net, trainloader, loss_fn, optimizer, device)
+    for epoch in range(1, epochs + 1):
+        epoch_loss, epoch_acc = train_epoch(net, trainloader, loss_fn, optimizer, device)
         total_loss += epoch_loss
+        if on_epoch_end is not None:
+            on_epoch_end(epoch, epoch_loss, epoch_acc)
 
     return total_loss / max(1, epochs)

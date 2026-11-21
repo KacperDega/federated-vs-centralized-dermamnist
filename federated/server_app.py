@@ -7,6 +7,7 @@ from flwr.serverapp.strategy import FedAvg
 
 from model import TargetCNN as Net
 from federated.task import load_global_val, test
+from results import HistoryLogger, save_json
 
 # Create ServerApp
 app = ServerApp()
@@ -15,6 +16,11 @@ app = ServerApp()
 @app.main()
 def main(grid: Grid, context: Context) -> None:
     """Main entry point for the ServerApp."""
+
+    # Output Saving
+    out = context.run_config["output-dir"]
+    save_json(out, "config.json", {"method": "federated", **dict(context.run_config)})
+    history = HistoryLogger(out)
 
     # Read run config
     fraction_evaluate: float = context.run_config["fraction-evaluate"]
@@ -34,17 +40,13 @@ def main(grid: Grid, context: Context) -> None:
         initial_arrays=arrays,
         train_config=ConfigRecord({"lr": lr}),
         num_rounds=num_rounds,
-        evaluate_fn=global_evaluate,
+        evaluate_fn=lambda rnd, arr: global_evaluate(rnd, arr, history),
     )
 
-    if context.run_config["save-model"]:
-        # Save final model to disk
-        print("\nSaving final model to disk...")
-        state_dict = result.arrays.to_torch_state_dict()
-        torch.save(state_dict, "final_model.pt")
+    torch.save(result.arrays.to_torch_state_dict(), f"{out}/final_model.pt")
 
 
-def global_evaluate(server_round: int, arrays: ArrayRecord) -> MetricRecord:
+def global_evaluate(server_round: int, arrays: ArrayRecord, history) -> MetricRecord:
     """Evaluate model on central data."""
 
     # Load the model and initialize it with the received weights
@@ -59,5 +61,8 @@ def global_evaluate(server_round: int, arrays: ArrayRecord) -> MetricRecord:
     # Evaluate the global model on the test set
     val_loss, val_acc = test(model, val_dataloader, device)
 
+    # Log history
+    history.log(step=server_round, val_loss=val_loss, val_acc=val_acc)
+    
     # Return the evaluation metrics
     return MetricRecord({"accuracy": val_acc, "loss": val_loss})
